@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Shopping List</title>
+<style>
+  :root {
+    --paper: #faf6ef;
+    --ink: #2b2520;
+    --rule: #d8cfc0;
+    --accent: #b5562f;
+    --accent-soft: #f1ddd1;
+    --green: #4f6b4a;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Courier New', Courier, monospace;
+    padding: 32px 16px 80px;
+  }
+
+  .receipt {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    border-bottom: 2px dashed var(--rule);
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  header p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #6b6052;
+  }
+
+  section {
+    margin-bottom: 28px;
+  }
+
+  .section-label {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 6px;
+  }
+
+  #status {
+    font-size: 0.85rem;
+    color: #6b6052;
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+
+  .product-card {
+    background: #fff;
+    border: 1px solid var(--rule);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .product-card img {
+    height: 80px;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+
+  .product-card .title {
+    font-size: 0.72rem;
+    line-height: 1.3;
+    height: 2.6em;
+    overflow: hidden;
+  }
+
+  .product-card .price {
+    font-weight: bold;
+    color: var(--accent);
+    font-size: 0.85rem;
+  }
+
+  button {
+    font-family: inherit;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  button:hover { background: var(--accent); border-color: var(--accent); }
+
+  button.remove-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  button.remove-btn:hover { background: var(--accent); color: #fff; }
+
+  #list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  #list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 0.85rem;
+  }
+
+  #list li .item-thumb {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    margin-right: 10px;
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--rule);
+    padding: 2px;
+  }
+
+  #list li .item-name {
+    flex: 1;
+    padding-right: 10px;
+  }
+
+  #list li .item-price {
+    width: 80px;
+    text-align: right;
+    margin-right: 14px;
+  }
+
+  #empty-msg {
+    color: #8a8071;
+    font-style: italic;
+    font-size: 0.85rem;
+    padding: 10px 0;
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    border-top: 2px dashed var(--rule);
+    margin-top: 6px;
+    padding-top: 12px;
+    font-weight: bold;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.7rem;
+    color: #8a8071;
+    margin-top: 30px;
+    border-top: 2px dashed var(--rule);
+    padding-top: 14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="receipt">
+  <header>
+    <h1>Shopping List</h1>
+    <p id="status">loading products…</p>
+  </header>
+
+  <section>
+    <div class="section-label">Available Products</div>
+    <div class="product-grid" id="products"></div>
+  </section>
+
+  <section>
+    <div class="section-label">Your List</div>
+    <ul id="list"></ul>
+    <p id="empty-msg">Your list is empty. Add something from above.</p>
+    <div class="total-row" id="total-row" style="display:none;">
+      <span>Total</span>
+      <span id="total">$0.00</span>
+    </div>
+  </section>
+
+  <footer>fakestoreapi.com/products?limit=5</footer>
+</div>
+
+<script>
+  /* ---------------------------------------------------------
+     1. CREATE AN EMPTY SHOPPING LIST
+     --------------------------------------------------------- */
+  function createEmptyShoppingList() {
+    return [];
+  }
+
+  // the list lives here, created once at startup
+  let shoppingList = createEmptyShoppingList();
+
+  /* ---------------------------------------------------------
+     2. ADD ITEMS
+     --------------------------------------------------------- */
+  function addItem(list, product) {
+    // avoid adding the exact same product twice
+    const alreadyInList = list.some(item => item.id === product.id);
+    if (alreadyInList) {
+      return list;
+    }
+    list.push({
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      image: product.image
+    });
+    return list;
+  }
+
+  /* ---------------------------------------------------------
+     3. REMOVE ITEMS
+     --------------------------------------------------------- */
+  function removeItem(list, itemId) {
+    return list.filter(item => item.id !== itemId);
+  }
+
+  /* ---------------------------------------------------------
+     FETCH PRODUCTS FROM THE API
+     (https://fakestoreapi.com/products?limit=5)
+     If the live request fails — e.g. no network access in this
+     environment — we fall back to a saved copy of that same
+     response so the page still works.
+     --------------------------------------------------------- */
+  const FALLBACK_PRODUCTS = [{"id":1,"title":"Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops","price":109.95,"description":"Your perfect pack for everyday use and walks in the forest. Stash your laptop (up to 15 inches) in the padded sleeve, your everyday","category":"men's clothing","image":"https://fakestoreapi.com/img/81fPKd-2AYL._AC_SL1500_t.png","rating":{"rate":3.9,"count":120}},{"id":2,"title":"Mens Casual Premium Slim Fit T-Shirts ","price":22.3,"description":"Slim-fitting style, contrast raglan long sleeve, three-button henley placket, light weight & soft fabric for breathable and comfortable wearing. And Solid stitched shirts with round neck made for durability and a great fit for casual fashion wear and diehard baseball fans. The Henley style round neckline includes a three-button placket.","category":"men's clothing","image":"https://fakestoreapi.com/img/71-3HjGNDUL._AC_SY879._SX._UX._SY._UY_t.png","rating":{"rate":4.1,"count":259}},{"id":3,"title":"Mens Cotton Jacket","price":55.99,"description":"great outerwear jackets for Spring/Autumn/Winter, suitable for many occasions, such as working, hiking, camping, mountain/rock climbing, cycling, traveling or other outdoors. Good gift choice for you or your family member. A warm hearted love to Father, husband or son in this thanksgiving or Christmas Day.","category":"men's clothing","image":"https://fakestoreapi.com/img/71li-ujtlUL._AC_UX679_t.png","rating":{"rate":4.7,"count":500}},{"id":4,"title":"Mens Casual Slim Fit","price":15.99,"description":"The color could be slightly different between on the screen and in practice. / Please note that body builds vary by person, therefore, detailed size information should be reviewed below on the product description.","category":"men's clothing","image":"https://fakestoreapi.com/img/71YXzeOuslL._AC_UY879_t.png","rating":{"rate":2.1,"count":430}},{"id":5,"title":"John Hardy Women's Legends Naga Gold & Silver Dragon Station Chain Bracelet","price":695,"description":"From our Legends Collection, the Naga was inspired by the mythical water dragon that protects the ocean's pearl. Wear facing inward to be bestowed with love and abundance, or outward for protection.","category":"jewelery","image":"https://fakestoreapi.com/img/71pWzhdJNwL._AC_UL640_QL65_ML3_t.png","rating":{"rate":4.6,"count":400}}];
+
+  async function fetchProducts() {
+    try {
+      const response = await fetch('https://fakestoreapi.com/products?limit=5');
+      if (!response.ok) {
+        throw new Error('Could not fetch products');
+      }
+      return await response.json();
+    } catch (err) {
+      // network blocked or request failed — use the saved copy
+      return FALLBACK_PRODUCTS;
+    }
+  }
+
+  /* ---------------------------------------------------------
+     RENDERING (keeps the page in sync with shoppingList)
+     --------------------------------------------------------- */
+  function renderProducts(products) {
+    const container = document.getElementById('products');
+    container.innerHTML = '';
+
+    products.forEach(product => {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+      card.innerHTML = `
+        <img src="${product.image}" alt="${product.title}">
+        <div class="title">${product.title}</div>
+        <div class="price">$${product.price.toFixed(2)}</div>
+        <button data-id="${product.id}">Add</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        shoppingList = addItem(shoppingList, product);
+        renderList();
+      });
+      container.appendChild(card);
+    });
+  }
+
+  function renderList() {
+    const listEl = document.getElementById('list');
+    const emptyMsg = document.getElementById('empty-msg');
+    const totalRow = document.getElementById('total-row');
+    const totalEl = document.getElementById('total');
+
+    listEl.innerHTML = '';
+
+    if (shoppingList.length === 0) {
+      emptyMsg.style.display = 'block';
+      totalRow.style.display = 'none';
+      return;
+    }
+
+    emptyMsg.style.display = 'none';
+    totalRow.style.display = 'flex';
+
+    let total = 0;
+    shoppingList.forEach(item => {
+      total += item.price;
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <img class="item-thumb" src="${item.image}" alt="${item.title}">
+        <span class="item-name">${item.title}</span>
+        <span class="item-price">$${item.price.toFixed(2)}</span>
+        <button class="remove-btn" data-id="${item.id}">Remove</button>
+      `;
+      li.querySelector('button').addEventListener('click', () => {
+        shoppingList = removeItem(shoppingList, item.id);
+        renderList();
+      });
+      listEl.appendChild(li);
+    });
+
+    totalEl.textContent = `$${total.toFixed(2)}`;
+  }
+
+  /* ---------------------------------------------------------
+     STARTUP
+     --------------------------------------------------------- */
+  async function init() {
+    const statusEl = document.getElementById('status');
+    const products = await fetchProducts();
+    statusEl.textContent = `${products.length} products loaded — tap "Add" to build your list`;
+    renderProducts(products);
+    renderList();
+  }
+
+  init();
+</script>
+
+</body>
+</html>
